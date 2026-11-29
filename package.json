@@ -1,0 +1,26 @@
+{
+  "name": "@perabel/go-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Perabel 바둑 NATS game service",
+  "engines": {
+    "node": ">=22.16"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/main.js",
+    "start:dev": "node --watch dist/main.js",
+    "build:watch": "tsc -p tsconfig.json --watch",
+    "start:prod": "node dist/main.js",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "test:nats": "npm run build && node --test test/nats.integration.mjs"
+  },
+  "dependencies": {
+    "nats": "2.29.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.4",
+    "typescript": "^5.9.3"
+  }
+}

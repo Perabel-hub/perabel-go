@@ -1,0 +1,27 @@
+name: Game service checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Start integration NATS
+        run: docker run -d --name perabel-test-nats -p 127.0.0.1:4222:4222 nats:2.11-alpine --auth perabel-ci-token
+      - name: Check independent replicas through NATS
+        run: npm run test:nats
+        env:
+          NATS_TEST_SERVERS: nats://127.0.0.1:4222
+          NATS_TOKEN: perabel-ci-token
+      - name: Build standalone image
+        run: docker build -t perabel-game:test .

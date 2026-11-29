@@ -1,0 +1,11 @@
+name: perabel-go
+services:
+  go-server:
+    build: .
+    environment:
+      NODE_ENV: production
+      NATS_SERVERS: ${NATS_SERVERS:?Set a NATS address reachable from this container}
+      NATS_TOKEN: ${NATS_TOKEN:?Set the same NATS token as backend}
+      HEALTH_PORT: '3010'
+    init: true
+    restart: unless-stopped
