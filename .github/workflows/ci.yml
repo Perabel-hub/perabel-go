@@ -1,4 +1,4 @@
-name: Game service checks
+name: Game service checks and deploy
 on:
   push:
   pull_request:
@@ -25,3 +25,46 @@ jobs:
           NATS_TOKEN: perabel-ci-token
       - name: Build standalone image
         run: docker build -t perabel-game:test .
+
+  deploy:
+    name: Deploy game to GCP
+    needs: verify
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.GCP_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          : "${SSH_PRIVATE_KEY:?Set the GCP_SSH_KEY Actions secret}"
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+      - name: Deploy the tested commit
+        env:
+          GCP_HOST: ${{ secrets.GCP_HOST }}
+          GCP_USER: ${{ secrets.GCP_USER }}
+          DEPLOY_SHA: ${{ github.sha }}
+          DEPLOY_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          : "${GCP_HOST:?Set the GCP_HOST Actions secret}"
+          : "${GCP_USER:?Set the GCP_USER Actions secret}"
+          remote_command=$(printf 'bash -se -- %q %q' "$DEPLOY_SHA" "$DEPLOY_REPOSITORY")
+          ssh -i ~/.ssh/id_ed25519 \
+              -o IdentitiesOnly=yes \
+              -o BatchMode=yes \
+              -o StrictHostKeyChecking=accept-new \
+              -o ConnectTimeout=15 \
+              -o ServerAliveInterval=30 \
+              -o ServerAliveCountMax=10 \
+              "$GCP_USER@$GCP_HOST" "$remote_command" < scripts/deploy.sh

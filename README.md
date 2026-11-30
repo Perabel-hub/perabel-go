@@ -1,5 +1,7 @@
 # Perabel 바둑 서버
 
+자동 배포 설정은 [DEPLOYMENT.md](DEPLOYMENT.md)를 참고하세요. `main`에 push하면 검증 성공 후 해당 게임만 GCP에서 갱신합니다.
+
 독립적으로 설치·빌드·배포하는 NATS 게임 서비스입니다. 중앙 `backend`가 로그인·방·채팅·Socket.IO를 처리하고, 이 프로젝트는 `go` 게임 명령만 처리합니다. 다른 프로젝트의 소스나 `node_modules`가 필요하지 않습니다.
 
 ## 로컬 실행
