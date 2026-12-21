@@ -1,4 +1,4 @@
-import { GoEngine } from '../games/go/go.engine.js';
+import { GoEngine } from '../go/go.engine.js';
 
 import type { GameRequest } from '../messaging/game-transport.js';
 import type { GameRoom } from '../rooms/room.types.js';

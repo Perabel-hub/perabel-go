@@ -1,4 +1,4 @@
-import type { GameType } from '../catalog.js';
+import type { GameType } from './game.types.js';
 export interface BoardMove {
     from?: number;
     to?: number;

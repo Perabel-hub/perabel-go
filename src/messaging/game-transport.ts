@@ -1,5 +1,5 @@
 import type { GameRoom } from '../rooms/room.types.js';
-import type { GameType } from '../games/catalog.js';
+import type { GameType } from '../go/game.types.js';
 export const SUBJECT_PREFIX = 'perabel.games.v1';
 export type GameOperation = 'start' | 'boardMove' | 'boardResign' | 'advance';
 export interface GameRequest {

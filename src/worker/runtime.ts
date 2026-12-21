@@ -3,7 +3,7 @@ import { loadEnvFile } from 'node:process';
 import { createServer } from 'node:http';
 import { connect, JSONCodec } from 'nats';
 import { SUBJECT_PREFIX, type GameRequest, type GameReply } from '../messaging/game-transport.js';
-import type { GameType } from '../games/catalog.js';
+import type { GameType } from '../go/game.types.js';
 import type { GameRoom } from '../rooms/room.types.js';
 
 export async function runWorker(type: GameType, execute: (request: GameRequest) => GameRoom) {

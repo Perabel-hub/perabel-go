@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { GoEngine, goPlacement } from '../dist/games/go/go.engine.js';
+import { GoEngine, goPlacement } from '../dist/go/go.engine.js';
 
 test('captures groups, forbids suicide and rejects repeated board positions', () => {
   const room = { gameType: 'go', players: ['a', 'b'], boardSize: 9 };
