@@ -45,12 +45,12 @@ fi
 
 if [[ ! -e "$project_dir/.git" ]]; then
   # Private repositories must be cloned once with the VM's GitHub credentials.
-  git clone --branch main --single-branch "https://github.com/$repository.git" "$project_dir"
+  git clone --branch master --single-branch "https://github.com/$repository.git" "$project_dir"
 fi
-git -C "$project_dir" fetch --no-tags origin main
+git -C "$project_dir" fetch --no-tags origin master
 latest=$(git -C "$project_dir" rev-parse FETCH_HEAD)
 if [[ "$latest" != "$commit" ]]; then
-  echo "Skipping an outdated deployment: main has advanced beyond $commit."
+  echo "Skipping an outdated deployment: master has advanced beyond $commit."
   exit 0
 fi
 if [[ -n "$(git -C "$project_dir" status --porcelain)" ]]; then
@@ -66,6 +66,7 @@ fi
 # Use the existing central Compose project, not a second standalone game stack.
 # A failed image build leaves the current container running.
 if ! compose up -d --build --no-deps --wait --wait-timeout 120 "$service"; then
+  echo "Worker health check failed: $service" >&2
   compose logs --tail 100 "$service" >&2 || true
   exit 1
 fi

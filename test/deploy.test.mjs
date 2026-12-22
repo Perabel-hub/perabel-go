@@ -31,7 +31,7 @@ function fixture(t, { envFile = true, checkout = true, ...overrides } = {}) {
 set -eu
 printf 'git %s\n' "$*" >> "$DEPLOY_LOG"
 if [[ "$1" == clone ]]; then
-  target="@{!#}"
+  target="\${!#}"
   mkdir -p "$target/.git"
   printf '{}\n' > "$target/package-lock.json"
   exit 0
@@ -39,7 +39,7 @@ fi
 if [[ "$1" == -C ]]; then shift 2; fi
 case "$1" in
   rev-parse) printf '%s\n' "$MOCK_REMOTE_SHA" ;;
-  status) printf '%s' "@{MOCK_DIRTY:-}" ;;
+  status) printf '%s' "\${MOCK_DIRTY:-}" ;;
 esac
 `,
     docker: `#!/usr/bin/env bash
@@ -95,7 +95,7 @@ test('deploys the tested commit and waits for only this game in the central Comp
 test('clones a new public checkout into the canonical server directory', linux, t => {
   const f = fixture(t, { checkout: false }), result = f.run();
   assert.equal(result.status, 0, result.stderr);
-  assert.ok(f.commands().includes('git clone --branch main --single-branch https://github.com/' + repository + '.git ' + f.project));
+  assert.ok(f.commands().includes('git clone --branch master --single-branch https://github.com/' + repository + '.git ' + f.project));
 });
 
 test('skips a superseded commit without resetting Git or recreating a container', linux, t => {
