@@ -10,11 +10,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
           cache: npm
-      - run: npm ci
+      - name: Install pinned Git dependencies
+        env:
+          GAME_CORE_READ_TOKEN: ${{ secrets.GAME_CORE_READ_TOKEN }}
+        run: |
+          test -n "$GAME_CORE_READ_TOKEN" || { echo 'Set GAME_CORE_READ_TOKEN in Actions secrets.' >&2; exit 1; }
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=2
+          export GIT_CONFIG_KEY_0=credential.https://github.com.helper
+          export GIT_CONFIG_VALUE_0='!f() { if [ "$1" = get ]; then printf "username=x-access-token\npassword=%s\n" "$GAME_CORE_READ_TOKEN"; fi; }; f'
+          export GIT_CONFIG_KEY_1=url.https://github.com/.insteadOf GIT_CONFIG_VALUE_1=ssh://git@github.com/
+          npm ci
       - run: npm test
       - name: Start integration NATS
         run: docker run -d --name perabel-test-nats -p 127.0.0.1:4222:4222 nats:2.11-alpine --auth perabel-ci-token
@@ -24,7 +35,9 @@ jobs:
           NATS_TEST_SERVERS: nats://127.0.0.1:4222
           NATS_TOKEN: perabel-ci-token
       - name: Build standalone image
-        run: docker build -t perabel-game:test .
+        env:
+          GAME_CORE_READ_TOKEN: ${{ secrets.GAME_CORE_READ_TOKEN }}
+        run: docker build --secret id=game_core_token,env=GAME_CORE_READ_TOKEN -t perabel-game:test .
 
   deploy:
     name: Deploy game to GCP

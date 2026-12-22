@@ -1,7 +1,9 @@
 name: perabel-go
 services:
   go-server:
-    build: .
+    build:
+      context: .
+      secrets: [game_core_token]
     environment:
       NODE_ENV: production
       NATS_SERVERS: ${NATS_SERVERS:?Set a NATS address reachable from this container}
@@ -9,3 +11,7 @@ services:
       HEALTH_PORT: '3010'
     init: true
     restart: unless-stopped
+
+secrets:
+  game_core_token:
+    file: ${GAME_CORE_TOKEN_FILE:-${HOME}/.config/perabel/game-core-token}

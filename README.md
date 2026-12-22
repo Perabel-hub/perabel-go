@@ -42,4 +42,4 @@ npm run test:nats
 
 ## 공통 게임 패키지
 
-NATS 연결, 요청 검증, 게임 시작은 [game-core](https://github.com/Perabel-hub/game-core)에서 관리합니다. 이 저장소는 `vendor/`의 고정된 npm 패키지로 독립 빌드됩니다. 패키지를 변경하려면 game-core 저장소에서 `npm run sync -- go`를 실행한 뒤 이곳에서 `npm ci`와 `npm test`를 실행합니다.
+NATS 연결, 요청 검증, 게임 시작은 [game-core](https://github.com/Perabel-hub/game-core)에서 관리합니다. npm은 package.json과 package-lock.json에 고정된 Git 커밋을 비공개 저장소에서 직접 설치합니다. 로컬 Git 인증에 읽기 권한이 있으면 npm ci를 실행할 수 있습니다. CI/운영 인증 설정은 backend의 GAME_CORE.md와 DEPLOYMENT.md를 참고하세요.
