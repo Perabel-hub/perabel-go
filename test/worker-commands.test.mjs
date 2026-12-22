@@ -111,3 +111,39 @@ if (type === 'othello') {
     assert.equal(state.boardGame.phase, 'finished');
   });
 }
+
+test('handicap, komi and per-move deadlines are applied to the worker snapshot', () => {
+  for (const size of [9,13,19]) for (const handicap of [0,2,3,4,5,6,7,8,9]) {
+    const game = execute(request({...room(), boardSize:size, goHandicap:handicap, goKomi:0, goTurnSeconds:30}, 'start')).boardGame;
+    assert.equal(game.board.filter(p=>p==='b').length, handicap);
+    assert.equal(game.turnId, handicap ? 'b' : 'a');
+    assert.equal(game.komi, 0);
+    assert.equal(game.turnSeconds,30);
+    assert.ok(game.endsAt >= Date.now()+29000);
+  }
+  const started = execute(request({...room(),goTurnSeconds:15}, 'start'));
+  started.boardGame.endsAt = Date.now()-1;
+  const expired = execute(request(started,'advance',''));
+  assert.equal(expired.boardGame.winnerId,'b');
+  assert.equal(expired.boardGame.endsAt,0);
+  assert.equal(execute(request({...started,disconnected:{b:Date.now()+10000}},'advance','')).boardGame.phase,'playing');
+});
+test('undo needs the other player and restores stones, capture counts, turn and position history', () => {
+  let state = execute(request(room(),'start'));
+  const original = structuredClone(state.boardGame);
+  state = execute(move(state,'a',{to:0}));
+  state = execute(move(state,'a',{action:'undoRequest'}));
+  assert.throws(()=>execute(move(state,'a',{action:'undoAccept'})));
+  assert.throws(()=>execute(move(state,'b',{to:1})));
+  assert.throws(()=>execute(move(state,'watcher',{action:'undoAccept'})));
+  const rejected = execute(move(state,'b',{action:'undoReject'}));
+  assert.equal(rejected.boardGame.board[0],'b');
+  assert.equal(rejected.boardGame.undoRequest,null);
+  state = execute(move(rejected,'a',{action:'undoRequest'}));
+  state = execute(move(state,'b',{action:'undoAccept'}));
+  assert.deepEqual(state.boardGame.board,original.board);
+  assert.deepEqual(state.boardGame.positions,original.positions);
+  assert.deepEqual(state.boardGame.captures,original.captures);
+  assert.equal(state.boardGame.turnId,'a');
+  assert.equal(state.boardGame.moves.length,0);
+});

@@ -5,4 +5,7 @@ import type { BoardState } from '../go/board.types.js';
 export interface GameRoom extends RoomBase<GameType> {
   boardGame?: BoardState | null;
   boardSize?: number;
+  goHandicap?: number;
+  goKomi?: number;
+  goTurnSeconds?: number;
 }
