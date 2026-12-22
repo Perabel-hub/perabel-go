@@ -22,7 +22,7 @@ npm test
 ## 연결과 상태
 
 - Subject: `perabel.games.v1.go.command`, queue: `perabel-go-workers`.
-- 계약: `src/messaging/game-transport.ts`. 계약 버전은 중앙 서버와 같아야 합니다.
+- 계약: `@perabel-hub/game-core`. 계약 버전은 중앙 서버와 같아야 합니다.
 - `src/go`와 요청 타입은 이 서버가 담당하는 게임만 정의합니다. 방 스냅샷의 다른 필드는 그대로 돌려주므로 중앙 서버의 전체 방 타입을 복제할 필요가 없습니다.
 - 요청에는 방·대국 스냅샷이 들어오고, 게임 규칙을 검증한 새 스냅샷을 응답합니다. 중앙 서버가 동시 변경 여부를 확인한 뒤 반영합니다.
 - 워커 자체에는 방 상태를 저장하지 않으므로 여러 인스턴스로 확장할 수 있습니다. 현재 중앙 서버의 방·대국은 메모리에 있으므로 중앙 서버는 1개로 실행하며 재시작 시 대국이 사라집니다.
@@ -39,3 +39,7 @@ npm run test:nats
 ```
 
 컨테이너의 `127.0.0.1`은 컨테이너 자신입니다. 별도 컴퓨터에서는 중앙 NATS의 사설 IP/DNS를 사용하세요. 인증 비밀키와 MongoDB 접속 정보는 backend에만 둡니다.
+
+## 공통 게임 패키지
+
+NATS 연결, 요청 검증, 게임 시작은 [game-core](https://github.com/Perabel-hub/game-core)에서 관리합니다. 이 저장소는 `vendor/`의 고정된 npm 패키지로 독립 빌드됩니다. 패키지를 변경하려면 game-core 저장소에서 `npm run sync -- go`를 실행한 뒤 이곳에서 `npm ci`와 `npm test`를 실행합니다.
