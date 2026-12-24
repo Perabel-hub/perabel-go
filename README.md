@@ -30,7 +30,7 @@ npm test
 
 ## Docker 및 통합 확인
 
-전체 서비스는 `../backend`에서 `docker compose up -d --build`로 실행합니다. 단독 배포는 이 프로젝트의 `.env`에 컨테이너에서 접근 가능한 NATS 주소와 토큰을 설정하고 `docker compose up -d --build`를 실행합니다.
+전체 서비스는 `../backend`에서 `bash scripts/compose-build.sh up -d --build`로 실행합니다. 단독 배포는 이 프로젝트의 `.env`에 컨테이너에서 접근 가능한 NATS 주소와 토큰을 설정하고 호스트 환경 변수 GAME_CORE_READ_TOKEN을 준비한 뒤 `docker compose up -d --build`를 실행합니다.
 
 ```powershell
 $env:NATS_TEST_SERVERS='nats://127.0.0.1:4222'

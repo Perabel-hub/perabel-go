@@ -34,6 +34,10 @@ compose() {
   docker compose --project-directory "$backend_dir" \
     --env-file "$backend_dir/.env" -f "$backend_dir/docker-compose.yaml" "$@"
 }
+if [[ ! -f "$backend_dir/scripts/compose-build.sh" ]]; then
+  echo "Update ~/backend first: the central build helper is missing." >&2
+  exit 1
+fi
 if ! compose config --services | grep -Fxq "$service"; then
   echo "Update ~/backend first: its Compose file must define $service." >&2
   exit 1
@@ -65,7 +69,7 @@ fi
 
 # Use the existing central Compose project, not a second standalone game stack.
 # A failed image build leaves the current container running.
-if ! compose up -d --build --no-deps --wait --wait-timeout 120 "$service"; then
+if ! bash "$backend_dir/scripts/compose-build.sh" up -d --build --no-deps --wait --wait-timeout 120 "$service"; then
   echo "Worker health check failed: $service" >&2
   compose logs --tail 100 "$service" >&2 || true
   exit 1

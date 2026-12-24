@@ -18,6 +18,13 @@ function fixture(t, { envFile = true, checkout = true, ...overrides } = {}) {
   const bin = join(home, 'mock-bin'), backend = join(home, 'backend'), project = join(home, service);
   mkdirSync(bin);
   mkdirSync(backend);
+  mkdirSync(join(backend, 'scripts'));
+  // Backend owns and separately tests token loading; this fixture verifies the calling contract.
+  writeFileSync(join(backend, 'scripts', 'compose-build.sh'), `#!/usr/bin/env bash
+set -eu
+backend_dir="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")/.." && pwd)"
+exec docker compose --project-directory "$backend_dir" --env-file "$backend_dir/.env" -f "$backend_dir/docker-compose.yaml" "$@"
+`);
   writeFileSync(join(backend, 'docker-compose.yaml'), 'name: perabel\n');
   if (envFile) writeFileSync(join(backend, '.env'), 'NATS_TOKEN=test-only\n');
   if (checkout) {

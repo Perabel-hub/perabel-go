@@ -37,7 +37,7 @@ docker compose up -d nats
 
 ```bash
 # 실제 실행은 ~/backend의 기존 Compose 프로젝트에서 이루어집니다.
-docker compose up -d --build --no-deps --wait --wait-timeout 120 go-server
+bash scripts/compose-build.sh up -d --build --no-deps --wait --wait-timeout 120 go-server
 ```
 
 해당 게임 서비스만 교체합니다. frontend, backend, NATS, 다른 게임 컨테이너는 이 배포로 다시 만들지 않습니다. VM의 공통 잠금으로 backend 배포 및 다른 게임 배포와 순서대로 실행합니다. `--wait`는 컨테이너의 상태 검사까지 기다리며 실패하면 해당 게임 로그를 남깁니다.
@@ -46,4 +46,4 @@ docker compose up -d --build --no-deps --wait --wait-timeout 120 go-server
 
 ## 비공개 game-core Git 의존성
 
-GitHub Actions의 GAME_CORE_READ_TOKEN Secret에 game-core 저장소 Contents 읽기 권한만 있는 토큰을 등록한다. VM에서는 같은 읽기 전용 토큰을 홈 디렉터리의 ~/.config/perabel/game-core-token (권한 600) 파일에 저장한다. 중앙/단독 Compose는 이 파일을 빌드 시에만 전달한다. 위치 변경은 GAME_CORE_TOKEN_FILE 환경 변수로 지정할 수 있다. 토큰을 Git URL, .env, Docker build argument 또는 저장소에 넣지 않는다.
+GitHub Actions의 GAME_CORE_READ_TOKEN Secret에 game-core 저장소 Contents 읽기 권한만 있는 토큰을 등록한다. VM에서는 같은 읽기 전용 토큰을 홈 디렉터리의 ~/.config/perabel/game-core-token (권한 600) 파일에 저장한다. 중앙 배포는 backend의 scripts/compose-build.sh를 통해 파일 내용을 호스트 GAME_CORE_READ_TOKEN으로 읽고 BuildKit secret으로만 전달한다. 중앙 backend를 먼저 갱신해야 한다. 파일 위치 변경은 GAME_CORE_TOKEN_FILE 환경 변수로 지정할 수 있다. 단독 Compose 실행 시에는 호스트 환경 변수 GAME_CORE_READ_TOKEN을 미리 설정한다 (Bash: GAME_CORE_READ_TOKEN="$(cat ~/.config/perabel/game-core-token)" docker compose up -d --build). 토큰을 Git URL, .env, Docker build argument 또는 저장소에 넣지 않는다.
