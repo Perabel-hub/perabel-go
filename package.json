@@ -17,7 +17,7 @@
     "test:nats": "npm run build && node --test test/nats.integration.mjs"
   },
   "dependencies": {
-    "@perabel-hub/game-core": "github:Perabel-hub/game-core#108af58572e06e1e387eb562ea49712b25004879",
+    "@perabel-hub/game-core": "github:Perabel-hub/game-core#3264d05fcdf9935f28bc7c4f82fdc75a9290543f",
     "nats": "2.29.3"
   },
   "devDependencies": {
