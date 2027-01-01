@@ -53,6 +53,10 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - name: Build the image here, never on the VM
+        env:
+          GAME_CORE_READ_TOKEN: ${{ secrets.GAME_CORE_READ_TOKEN }}
+        run: docker build --provenance=false --secret id=game_core_token,env=GAME_CORE_READ_TOKEN -t "perabel-go:master-$GITHUB_SHA" .
       - name: Configure SSH
         env:
           SSH_PRIVATE_KEY: ${{ secrets.GCP_SSH_KEY }}
@@ -62,6 +66,16 @@ jobs:
           umask 077
           mkdir -p ~/.ssh
           printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+      - name: Send the image to the VM
+        env:
+          GCP_HOST: ${{ secrets.GCP_HOST }}
+          GCP_USER: ${{ secrets.GCP_USER }}
+        run: |
+          set -euo pipefail
+          # Load under the VM lock: a game-core release deploys every game at once.
+          docker save "perabel-go:master-$GITHUB_SHA" | gzip -1 |
+            ssh -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
+              -o ServerAliveInterval=30 "$GCP_USER@$GCP_HOST" 'flock -w 900 "$HOME/.perabel-deploy.lock" docker load'
       - name: Deploy the tested commit
         env:
           GCP_HOST: ${{ secrets.GCP_HOST }}
@@ -95,21 +109,39 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Deploy tested develop commit
+      - name: Build the image here, never on the VM
+        env:
+          GAME_CORE_READ_TOKEN: ${{ secrets.GAME_CORE_READ_TOKEN }}
+        run: docker build --provenance=false --secret id=game_core_token,env=GAME_CORE_READ_TOKEN -t "perabel-go:develop-$GITHUB_SHA" .
+      - name: Configure SSH
         env:
           SSH_PRIVATE_KEY: ${{ secrets.GCP_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          : "${SSH_PRIVATE_KEY:?Set GCP_SSH_KEY}"
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+      - name: Send the image to the VM
+        env:
+          GCP_HOST: ${{ secrets.GCP_HOST }}
+          GCP_USER: ${{ secrets.GCP_USER }}
+        run: |
+          set -euo pipefail
+          # Load under the VM lock: a game-core release deploys every game at once.
+          docker save "perabel-go:develop-$GITHUB_SHA" | gzip -1 |
+            ssh -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
+              -o ServerAliveInterval=30 "$GCP_USER@$GCP_HOST" 'flock -w 900 "$HOME/.perabel-deploy.lock" docker load'
+      - name: Deploy tested develop commit
+        env:
           GCP_HOST: ${{ secrets.GCP_HOST }}
           GCP_USER: ${{ secrets.GCP_USER }}
           DEPLOY_SHA: ${{ github.sha }}
           DEPLOY_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          : "${SSH_PRIVATE_KEY:?Set GCP_SSH_KEY}"
           : "${GCP_HOST:?Set GCP_HOST}"
           : "${GCP_USER:?Set GCP_USER}"
-          umask 077
-          mkdir -p ~/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
           remote=$(printf 'bash -se -- %q %q' "$DEPLOY_SHA" "$DEPLOY_REPOSITORY")
           ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new "$GCP_USER@$GCP_HOST" "$remote" <<'EOF'
             set -euo pipefail
