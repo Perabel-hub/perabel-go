@@ -18,13 +18,6 @@ function fixture(t, { envFile = true, checkout = true, ...overrides } = {}) {
   const bin = join(home, 'mock-bin'), backend = join(home, 'backend'), project = join(home, service);
   mkdirSync(bin);
   mkdirSync(backend);
-  mkdirSync(join(backend, 'scripts'));
-  // Backend owns and separately tests token loading; this fixture verifies the calling contract.
-  writeFileSync(join(backend, 'scripts', 'compose-build.sh'), `#!/usr/bin/env bash
-set -eu
-backend_dir="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")/.." && pwd)"
-exec docker compose --project-directory "$backend_dir" --env-file "$backend_dir/.env" -f "$backend_dir/docker-compose.yaml" "$@"
-`);
   writeFileSync(join(backend, 'docker-compose.yaml'), 'name: perabel\n');
   if (envFile) writeFileSync(join(backend, '.env'), 'NATS_TOKEN=test-only\n');
   if (checkout) {
@@ -53,6 +46,7 @@ esac
 set -eu
 printf 'docker %s\n' "$*" >> "$DEPLOY_LOG"
 case " $* " in
+  *" image inspect "*) exit "\${MOCK_IMAGE_EXIT:-0}" ;;
   *" config --services "*) printf 'backend\nnats\n%s\n' "$MOCK_SERVICE" ;;
   *" ps --status running --services nats "*)
     if [[ "$MOCK_NATS_RUNNING" == 1 ]]; then printf 'nats\n'; fi ;;
@@ -95,8 +89,19 @@ test('deploys the tested commit and waits for only this game in the central Comp
   const updates = commands.filter(line => line.includes(' up '));
   assert.equal(updates.length, 1);
   assert.ok(updates[0].includes('--project-directory ' + join(f.home, 'backend')));
-  assert.ok(updates[0].endsWith('up -d --build --no-deps --wait --wait-timeout 120 ' + service));
+  assert.ok(updates[0].endsWith('up -d --no-build --no-deps --wait --wait-timeout 120 ' + service));
   assert.ok(!commands.some(line => / --remove-orphans| down(?: |$)/.test(line)));
+  const image = repository.replace('Perabel-hub/', ''), built = image + ':master-' + commit;
+  assert.ok(commands.indexOf('docker tag ' + built + ' ' + image + ':local') < commands.indexOf(updates[0]));
+  assert.ok(commands.includes('docker tag ' + built + ' ' + image + ':local'));
+  assert.equal(commands.at(-1), 'docker image rm ' + built);
+});
+
+test('a missing image keeps the current container and checkout', linux, t => {
+  const f = fixture(t, { MOCK_IMAGE_EXIT: '1' }), result = f.run();
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Missing perabel-/);
+  assert.ok(!f.commands().some(line => / reset | up | tag /.test(line)));
 });
 
 test('clones a new public checkout into the canonical server directory', linux, t => {
@@ -144,8 +149,8 @@ test('an unhealthy replacement fails deployment and prints only this game servic
 test('a busy deployment lock blocks all Git and Compose operations', linux, t => {
   const f = fixture(t, { MOCK_LOCK_EXIT: '1' }), result = f.run();
   assert.notEqual(result.status, 0);
-  assert.equal(f.commands().length, 1);
   assert.ok(f.commands()[0].startsWith('flock '));
+  assert.ok(f.commands().slice(1).every(line => line.startsWith('docker image rm ')));
 });
 
 test('invalid deployment arguments cannot invoke Git or Docker', linux, t => {
