@@ -47,7 +47,7 @@ set -eu
 printf 'docker %s\n' "$*" >> "$DEPLOY_LOG"
 case " $* " in
   *" image inspect "*) exit "\${MOCK_IMAGE_EXIT:-0}" ;;
-  *" config --services "*) printf 'backend\nnats\n%s\n' "$MOCK_SERVICE" ;;
+  *" config --services "*) printf 'backend\nnats\n%s\n' "$MOCK_SERVICE"; sleep .05; printf 'later-server\n' ;;
   *" ps --status running --services nats "*)
     if [[ "$MOCK_NATS_RUNNING" == 1 ]]; then printf 'nats\n'; fi ;;
   *" up "*) exit "$MOCK_UP_EXIT" ;;

@@ -39,11 +39,12 @@ compose() {
     --env-file "$backend_dir/.env" -f "$backend_dir/docker-compose.yaml" "$@"
 }
 docker image inspect "$image" >/dev/null || { echo "Missing $image: rerun the deployment workflow." >&2; exit 1; }
-if ! compose config --services | grep -Fxq "$service"; then
+# grep must read to the end: with -q it stops early, and pipefail then reports the cut off Compose as a failure.
+if ! compose config --services | grep -Fx "$service" >/dev/null; then
   echo "Update ~/backend first: its Compose file must define $service." >&2
   exit 1
 fi
-if ! compose ps --status running --services nats | grep -Fxq nats; then
+if ! compose ps --status running --services nats | grep -Fx nats >/dev/null; then
   echo "Start the central NATS service from ~/backend before deploying games." >&2
   exit 1
 fi
